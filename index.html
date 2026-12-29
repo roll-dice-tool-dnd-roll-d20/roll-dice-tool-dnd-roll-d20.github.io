@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roll Tracker V1.88.0</title>
+<title>Roll Tracker V1.89.0</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
 <style>
   :root{
@@ -934,7 +934,7 @@
       <div class="account-switcher" id="account-switcher" style="display:none;"></div>
     </div>
     <div class="header-right">
-      <div class="version-tag" id="version-tag">Version 1.88.0</div>
+      <div class="version-tag" id="version-tag">Version 1.89.0</div>
       <div class="char-tabs" id="char-tabs"></div>
       <div class="quickroll" id="quickroll"></div>
     </div>
@@ -1482,9 +1482,28 @@
       saveAbility:"DEX",
       damageType:"Force",
       description:"You create a momentary circle of spectral blades that sweep around you. Each creature other than you within 5 feet of you must succeed on a Dexterity saving throw or take force damage. (Tasha's Cauldron of Everything)"
+    },
+    chilltouch: {
+      label:"Chill Touch", name:"Chill Touch", dice:"1d8", ability:null, noAttackRoll:false, category:"Ranged Cantrip",
+      school:"Necromancy", castingTime:"1 action", range:"120 feet", concentration:false, duration:"1 round",
+      ritual:false, components:"V, S", material:null,
+      scaling:"Damage increases by 1d8 at 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+      spellLists:"Sorcerer, Warlock, Wizard",
+      damageType:"Necrotic",
+      description:"You create a ghostly, skeletal hand in the space of a creature within range and make a ranged spell attack against it. On a hit, the target takes necrotic damage and can't regain hit points until the start of your next turn. Until then, the hand clings to the target. If you hit an undead target, it also has disadvantage on attack rolls against you until the end of your next turn."
+    },
+    mindsliver: {
+      label:"Mind Sliver", name:"Mind Sliver", dice:"1d6", ability:null, noAttackRoll:true, category:"Ranged Cantrip",
+      school:"Enchantment", castingTime:"1 action", range:"60 feet", concentration:false, duration:"1 round",
+      ritual:false, components:"V", material:null,
+      scaling:"Damage increases by 1d6 at 5th level (2d6), 11th level (3d6), and 17th level (4d6).",
+      spellLists:"Sorcerer, Warlock, Wizard",
+      saveAbility:"INT",
+      damageType:"Psychic",
+      description:"You drive a disorienting spike of psychic energy into the mind of one creature you can see within range. The target must succeed on an Intelligence saving throw or take psychic damage and subtract 1d4 from the next saving throw it makes before the end of your next turn. (Tasha's Cauldron of Everything)"
     }
   };
-  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst"];
+  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst","chilltouch","mindsliver"];
   var SPELL_CATEGORY_ORDER = [
     "Melee Cantrip","Ranged Cantrip","Area Cantrip",
     "Melee 1st-Level Spell","Ranged 1st-Level Spell",
