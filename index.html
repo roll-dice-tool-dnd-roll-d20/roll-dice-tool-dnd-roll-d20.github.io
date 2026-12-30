@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roll Tracker V1.89.0</title>
+<title>Roll Tracker V1.90.0</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
 <style>
   :root{
@@ -442,6 +442,8 @@
   .shill-pick{display:flex;gap:8px;align-items:center;}
   .shill-pick select{max-width:none;min-width:140px;}
   .shill-msg{font-size:0.8rem;color:var(--ink-soft);line-height:1.4;}
+  .eb-inv{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;}
+  .eb-inv-title{font-size:0.8rem;font-weight:600;color:var(--ink-soft);}
   .rest-food{display:flex;gap:8px;align-items:flex-start;margin:0 0 14px;font-size:0.85rem;color:var(--ink);}
   .conc-mode{font-size:0.72rem;}
   .conc-mode button{padding:3px 8px !important;font-size:0.72rem !important;}
@@ -934,7 +936,7 @@
       <div class="account-switcher" id="account-switcher" style="display:none;"></div>
     </div>
     <div class="header-right">
-      <div class="version-tag" id="version-tag">Version 1.89.0</div>
+      <div class="version-tag" id="version-tag">Version 1.90.0</div>
       <div class="char-tabs" id="char-tabs"></div>
       <div class="quickroll" id="quickroll"></div>
     </div>
@@ -1501,9 +1503,18 @@
       saveAbility:"INT",
       damageType:"Psychic",
       description:"You drive a disorienting spike of psychic energy into the mind of one creature you can see within range. The target must succeed on an Intelligence saving throw or take psychic damage and subtract 1d4 from the next saving throw it makes before the end of your next turn. (Tasha's Cauldron of Everything)"
+    },
+    eldritchblast: {
+      label:"Eldritch Blast", name:"Eldritch Blast", dice:"1d10", ability:null, noAttackRoll:false, noScale:true, beams:true, category:"Ranged Cantrip",
+      school:"Evocation", castingTime:"1 action", range:"120 feet", concentration:false, duration:"Instantaneous",
+      ritual:false, components:"V, S", material:null,
+      scaling:"The spell creates more than one beam when you reach higher levels: two beams at 5th level, three beams at 11th level, and four beams at 17th level. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam. The damage die stays 1d10 for every beam.",
+      spellLists:"Warlock",
+      damageType:"Force",
+      description:"A beam of crackling energy streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, the target takes force damage. At higher levels it fires more beams; use the Beam buttons on this card, one beam at a time, and tick your invocations below."
     }
   };
-  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst","chilltouch","mindsliver"];
+  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst","chilltouch","mindsliver","eldritchblast"];
   var SPELL_CATEGORY_ORDER = [
     "Melee Cantrip","Ranged Cantrip","Area Cantrip",
     "Melee 1st-Level Spell","Ranged 1st-Level Spell",
@@ -1923,6 +1934,7 @@
       if(typeof s.critArmed === "undefined") s.critArmed = false;
       if(typeof s.notFullHp === "undefined") s.notFullHp = false;
       if(typeof s.abilityOverride === "undefined") s.abilityOverride = null;
+      if(s.preset === "eldritchblast" && (!s.invocations || typeof s.invocations !== "object")) s.invocations = {};
       if(!SPELL_PRESETS[s.preset]) s.preset = "custom";
     });
     if(!c.log) c.log = [];
@@ -4284,6 +4296,71 @@
     var n = 1 + (lvl >= 5 ? 1 : 0) + (lvl >= 11 ? 1 : 0) + (lvl >= 17 ? 1 : 0);
     return n + "d" + m[1];
   }
+  // ---------- Eldritch Blast: one attack roll and one damage roll per beam ----------
+  // 1 beam, then 2 at 5th level, 3 at 11th, 4 at 17th. Each beam is its own attack (Sage Advice: attacks are resolved one after another).
+  // The beam counter lives in memory only. It is not saved and resets when the page reloads.
+  var beamCursor = {}, beamDone = {};   // spell index -> next beam number (1-based) / whether the last cast just finished
+  var EB_INVOCATIONS = [
+    {k:"agonizing", n:"Agonizing Blast", tip:"When you cast eldritch blast, add your Charisma modifier to the damage it deals on a hit. Added for you to every beam that hits."},
+    {k:"repelling", n:"Repelling Blast", tip:"When you hit a creature with eldritch blast, you can push the creature up to 10 feet away from you in a straight line. A reminder is added to the log; nothing is moved for you.", note:"Repelling Blast: you can push the target up to 10 ft away from you in a straight line"},
+    {k:"grasp", n:"Grasp of Hadar", tip:"Once on each of your turns when you hit a creature with your eldritch blast, you can move that creature in a straight line 10 feet closer to yourself. A reminder is added to the log; it is not tracked.", note:"Grasp of Hadar (once on each of your turns): you can move the target 10 ft in a straight line closer to you"},
+    {k:"lance", n:"Lance of Lethargy", tip:"Once on each of your turns when you hit a creature with your eldritch blast, you can reduce that creature's speed by 10 feet until the end of your next turn. A reminder is added to the log; it is not tracked.", note:"Lance of Lethargy (once on each of your turns): you can reduce the target's speed by 10 ft until the end of your next turn"},
+    {k:"spear", n:"Eldritch Spear", tip:"When you cast eldritch blast, its range is 300 feet. Shown in the spell's More Information."}
+  ];
+  function beamCount(){ var l = state.level || 1; return 1 + (l >= 5 ? 1 : 0) + (l >= 11 ? 1 : 0) + (l >= 17 ? 1 : 0); }
+  function beamNow(idx){ var n = beamCursor[idx] || 1; return n > beamCount() ? 1 : n; }
+  function beamAdvance(idx){
+    var n = beamNow(idx) + 1;
+    if(n > beamCount()){ n = 1; beamDone[idx] = true; } else beamDone[idx] = false;
+    beamCursor[idx] = n;
+  }
+  function beamInv(sp){ return (sp && sp.invocations && typeof sp.invocations === "object") ? sp.invocations : {}; }
+  // The reminder invocations that apply to a hit, as one line for the roll log.
+  function beamReminders(sp){
+    var inv = beamInv(sp);
+    return EB_INVOCATIONS.filter(function(x){ return x.note && inv[x.k]; }).map(function(x){ return x.note; }).join(" · ");
+  }
+  function buildBeams(sp, idx){
+    var wrap = document.createElement("div"); wrap.className = "shill-ctl";
+    var m = beamCount(), n = beamNow(idx);
+    var msg = document.createElement("div"); msg.className = "shill-msg";
+    msg.textContent = (beamDone[idx] ? "Cast finished. " : "") + "Beam " + n + " of " + m + ". Roll its attack, then its damage if it hits. Each beam is a separate attack, so you can change targets, Advantage or Disadvantage between beams.";
+    wrap.appendChild(msg);
+    if(m > 1){
+      var row = document.createElement("div"); row.className = "shill-pick";
+      var skip = document.createElement("button"); skip.type = "button"; skip.className = "roll-btn";
+      skip.textContent = "Beam " + n + " missed (skip)";
+      skip.title = "Move on to the next beam without rolling damage.";
+      skip.addEventListener("click", function(){ beamAdvance(idx); renderSpells(); });
+      row.appendChild(skip);
+      if(n > 1){
+        var fresh = document.createElement("button"); fresh.type = "button"; fresh.className = "roll-btn";
+        fresh.textContent = "New cast";
+        fresh.title = "Start again at beam 1.";
+        fresh.addEventListener("click", function(){ beamCursor[idx] = 1; beamDone[idx] = false; renderSpells(); });
+        row.appendChild(fresh);
+      }
+      wrap.appendChild(row);
+    }
+    var inv = beamInv(sp);
+    var box = document.createElement("div"); box.className = "eb-inv";
+    var title = document.createElement("span"); title.className = "eb-inv-title"; title.textContent = "Invocations:";
+    box.appendChild(title);
+    EB_INVOCATIONS.forEach(function(x){
+      var lab = document.createElement("label"); lab.className = "prof"; lab.title = x.tip;
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!inv[x.k];
+      cb.addEventListener("change", function(){
+        var o = state.spells[idx].invocations;
+        if(!o || typeof o !== "object") o = state.spells[idx].invocations = {};
+        o[x.k] = cb.checked;
+        saveState(); renderSpells();
+      });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(x.n));
+      box.appendChild(lab);
+    });
+    wrap.appendChild(box);
+    return wrap;
+  }
   // Booming Blade and Green-Flame Blade: the weapon attack is rolled on the weapon card; these two buttons add the spell's own damage.
   function buildBlade(sp, pr){
     var lvl = state.level || 1;
@@ -4400,6 +4477,8 @@
         state.spells[idx].critArmed = false;
         state.spells[idx].notFullHp = false;
         state.spells[idx].twoTargets = false;
+        state.spells[idx].invocations = {};
+        delete beamCursor[idx]; delete beamDone[idx];
         if(key !== "custom"){
           state.spells[idx].name = preset.name;
           state.spells[idx].dice = preset.dice;
@@ -4430,6 +4509,7 @@
       delBtn.title = "Remove spell";
       delBtn.addEventListener("click", function(){
         state.spells.splice(idx,1);
+        beamCursor = {}; beamDone = {};
         saveState();
         renderSpells();
       });
@@ -4505,7 +4585,7 @@
         };
         addRow("School", currentSpell.school);
         addRow("Casting Time", currentSpell.castingTime);
-        addRow("Range", currentSpell.range);
+        addRow("Range", (currentSpell.beams && beamInv(sp).spear) ? "300 feet (Eldritch Spear)" : currentSpell.range);
         addRow("Duration", currentSpell.duration + (currentSpell.concentration ? " (Concentration)" : ""));
         addRow("Ritual", currentSpell.ritual ? "Yes" : "No");
         addRow("Components", currentSpell.components);
@@ -4626,7 +4706,7 @@
 
       var atkBtn = document.createElement("button");
       atkBtn.className = "roll-btn";
-      atkBtn.textContent = noAttackRollField ? "No attack roll" : "Attack Roll";
+      atkBtn.textContent = noAttackRollField ? "No attack roll" : (currentSpell.beams ? "Beam " + beamNow(idx) + " Attack" : "Attack Roll");
       if(noAttackRollField){
         atkBtn.disabled = true;
         atkBtn.title = "This spell uses a saving throw — the target rolls, not you.";
@@ -4637,7 +4717,10 @@
         var freshBonus = computeSpellAttackBonus(state.spells[idx]);
         var total = d.value + freshBonus;
         var partsStr = "d20(" + d.rolls.join("/") + ") + " + freshBonus + d.tag;
-        addLog(state.spells[idx].name + " Attack", partsStr, total, true, d.value===20?"crit":d.value===1?"fumble":null);
+        var beamsOn = !!(SPELL_PRESETS[state.spells[idx].preset] && SPELL_PRESETS[state.spells[idx].preset].beams);
+        if(beamsOn && beamNow(idx) === 1) beamDone[idx] = false;
+        addLog(state.spells[idx].name + (beamsOn ? " Beam " + beamNow(idx) : "") + " Attack", partsStr, total, true, d.value===20?"crit":d.value===1?"fumble":null);
+        if(beamsOn) renderSpells();
         var wasArmed = !!state.spells[idx].critArmed;
         var nowArmed = d.value === 20;
         if(nowArmed !== wasArmed){
@@ -4650,7 +4733,7 @@
       var dmgBtn = document.createElement("button");
       var critArmedSp = !!sp.critArmed;
       dmgBtn.className = "roll-btn save" + (critArmedSp ? " crit-armed" : "");
-      dmgBtn.textContent = critArmedSp ? "Damage (Crit!)" : "Damage";
+      dmgBtn.textContent = (currentSpell.beams ? "Beam " + beamNow(idx) + " " : "") + (critArmedSp ? "Damage (Crit!)" : "Damage");
       if(currentSpell.noDamage){ dmgBtn.textContent = currentSpell.blade ? "Use buttons below" : "No damage"; dmgBtn.disabled = true; dmgBtn.title = currentSpell.blade ? "Make the weapon attack from your weapon card, then use the On Hit and rider buttons below." : "This cantrip deals no damage of its own."; }
       if(critArmedSp){
         dmgBtn.title = "Natural 20! The next Damage roll for this spell will double its dice.";
@@ -4667,17 +4750,21 @@
         var isCrit = !!state.critMode || wasArmed;
         var rolled = rollDiceGroups(parsed, isCrit);
         var autoMod = (SPELL_PRESETS[s.preset] && SPELL_PRESETS[s.preset].addSpellMod) ? getAbilityMod(resolveSpellAbility(s)) : null;
-        var total = rolled.total + (s.dmgBonus || 0) + (autoMod || 0);
-        var partsStr = rolled.partsStr + (autoMod !== null ? " + " + autoMod + " (spellcasting modifier)" : "") + " + " + (s.dmgBonus||0);
+        var beamsOn = !!(SPELL_PRESETS[s.preset] && SPELL_PRESETS[s.preset].beams);
+        var agon = (beamsOn && beamInv(s).agonizing) ? getAbilityMod("CHA") : null;   // Agonizing Blast: Charisma modifier on every beam that hits
+        var total = rolled.total + (s.dmgBonus || 0) + (autoMod || 0) + (agon || 0);
+        var partsStr = rolled.partsStr + (autoMod !== null ? " + " + autoMod + " (spellcasting modifier)" : "") + (agon !== null ? " + " + agon + " (Agonizing Blast, CHA)" : "") + " + " + (s.dmgBonus||0);
         var bfS = applyBuffs(total, partsStr, isCrit, s.useBuffs === true); total = bfS.total; partsStr = bfS.partsStr;
         if(isHalf){ partsStr = "(" + partsStr + ") ÷ 2, rounded down"; total = Math.floor(total / 2); }
+        if(beamsOn){ var rem = beamReminders(s); if(rem) partsStr += " · " + rem; }
         var two = !!(SPELL_PRESETS[s.preset] && SPELL_PRESETS[s.preset].twoTargets && s.twoTargets);
-        addLog(s.name + " Damage" + (isCrit ? " (Crit)" : "") + (isHalf ? " (Half)" : "") + (two ? " — Target 1 & Target 2" : ""), partsStr + (two ? " (one roll, both targets)" : ""), total, false, null);
+        addLog(s.name + (beamsOn ? " Beam " + beamNow(idx) : "") + " Damage" + (isCrit ? " (Crit)" : "") + (isHalf ? " (Half)" : "") + (two ? " — Target 1 & Target 2" : ""), partsStr + (two ? " (one roll, both targets)" : ""), total, false, null);
+        if(beamsOn) beamAdvance(idx);
         if(wasArmed){
           s.critArmed = false;
           saveState();
-          renderSpells();
         }
+        if(wasArmed || beamsOn) renderSpells();
       });
 
       var coreFields = document.createElement("div");
@@ -4708,6 +4795,7 @@
 
       if(currentSpell.shillelagh) fields.appendChild(buildShillelagh());
       if(currentSpell.blade) fields.appendChild(buildBlade(sp, currentSpell));
+      if(currentSpell.beams) fields.appendChild(buildBeams(sp, idx));
 
       box.appendChild(fields);
       spellsEl.appendChild(box);
@@ -5445,6 +5533,12 @@
       title: "Blade Cantrips & Acid Splash",
       showIf: function(){ return state.spells.some(function(x){ var q = SPELL_PRESETS[x.preset]; return q && (q.blade || q.twoTargets); }); },
       text: "Booming Blade and Green-Flame Blade: roll the weapon attack and its damage on the weapon card as usual. If it hits, press button 1 on the spell card for the extra damage (it starts at 5th level), then button 2 for the rider damage when the target moves (Booming Blade) or for the second creature (Green-Flame Blade, which adds your spellcasting modifier). Acid Splash has a 2 targets box. Tick it and one damage roll is logged for both targets, since a spell's damage is rolled once for everything it hits."
+    },
+    {
+      targetSelector: "#spells .attack-top",
+      title: "Eldritch Blast",
+      showIf: function(){ return state.spells.some(function(x){ var q = SPELL_PRESETS[x.preset]; return q && q.beams; }); },
+      text: "Eldritch Blast fires 1 beam, 2 at 5th level, 3 at 11th and 4 at 17th, and every beam is its own attack. The card shows which beam you are on (Beam 2 of 3). Press the Beam Attack button, and if it hits press the Beam Damage button; the card then moves on to the next beam. If a beam misses, press Skip. New cast starts over at beam 1. Tick your invocations too: Agonizing Blast adds your Charisma modifier to every beam that hits, Repelling Blast, Grasp of Hadar and Lance of Lethargy add a reminder line to the log, and Eldritch Spear shows the 300 ft range."
     },
     {
       targetSelector: "#log-list",
