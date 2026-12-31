@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roll Tracker V1.90.0</title>
+<title>Roll Tracker V1.91.0</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
 <style>
   :root{
@@ -936,7 +936,7 @@
       <div class="account-switcher" id="account-switcher" style="display:none;"></div>
     </div>
     <div class="header-right">
-      <div class="version-tag" id="version-tag">Version 1.90.0</div>
+      <div class="version-tag" id="version-tag">Version 1.91.0</div>
       <div class="char-tabs" id="char-tabs"></div>
       <div class="quickroll" id="quickroll"></div>
     </div>
@@ -1512,9 +1512,19 @@
       spellLists:"Warlock",
       damageType:"Force",
       description:"A beam of crackling energy streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, the target takes force damage. At higher levels it fires more beams; use the Beam buttons on this card, one beam at a time, and tick your invocations below."
+    },
+    sappingsting: {
+      label:"Sapping Sting", name:"Sapping Sting", dice:"1d4", ability:null, noAttackRoll:true, category:"Ranged Cantrip",
+      school:"Necromancy", castingTime:"1 action", range:"30 feet", concentration:false, duration:"Instantaneous",
+      ritual:false, components:"V, S", material:null,
+      scaling:"Damage increases by 1d4 at 5th level (2d4), 11th level (3d4), and 17th level (4d4).",
+      spellLists:"Wizard (Dunamancy)",
+      saveAbility:"CON",
+      damageType:"Necrotic",
+      description:"You sap the vitality of one creature you can see in range. The target must succeed on a Constitution saving throw or take necrotic damage and fall prone. (Explorer's Guide to Wildemount)"
     }
   };
-  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst","chilltouch","mindsliver","eldritchblast"];
+  var SPELL_PRESET_ORDER = ["custom","thornwhip","poisonspray","sacredflame","tolldead","thunderclap","viciousmockery","wordofradiance","createbonfire","frostbite","infestation","magicstone","primalsavagery","produceflame","shillelagh","acidsplash","boomingblade","firebolt","greenflameblade","lightninglure","rayoffrost","shockinggrasp","swordburst","chilltouch","mindsliver","eldritchblast","sappingsting"];
   var SPELL_CATEGORY_ORDER = [
     "Melee Cantrip","Ranged Cantrip","Area Cantrip",
     "Melee 1st-Level Spell","Ranged 1st-Level Spell",
